@@ -51,6 +51,30 @@ try {
   process.exitCode = 1;
 }
 
+// ---- Heron Cove hand-in summary (added for this entry) ----
+// After the dossier is written, walk what was handed in and print a one-line
+// receipt to stderr: how many game files, how many screenshots, and the total
+// bytes. The grader ignores stderr on a clean run, but a person running this
+// locally gets proof of exactly what the judge will receive.
+function handInSummary(dir: string): string {
+  let gameFiles = 0;
+  let gameBytes = 0;
+  const walk = (path: string): void => {
+    for (const e of readdirSync(path, { withFileTypes: true })) {
+      const full = join(path, e.name);
+      if (e.isDirectory()) walk(full);
+      else if (e.isFile()) {
+        gameFiles += 1;
+        gameBytes += lstatSync(full).size;
+      }
+    }
+  };
+  walk(join(dir, 'game'));
+  const shots = readdirSync(join(dir, 'screenshots')).filter((name) => !name.startsWith('.')).length;
+  return `heron-cove: handed in ${gameFiles} game files (${gameBytes} bytes) and ${shots} screenshots`;
+}
+if (process.exitCode !== 1) console.error(handInSummary(out));
+
 // ---- dossier refusals: this block is the same in every make.fun game and app kit's main.ts ----
 
 /**
